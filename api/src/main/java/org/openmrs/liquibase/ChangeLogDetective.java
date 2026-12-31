@@ -133,9 +133,22 @@ public class ChangeLogDetective {
 		log.info(
 		    "the snapshot version that had been used to initialize the OpenMRS database could not be identified, falling back to the default version '{}'",
 		    DEFAULT_SNAPSHOT_VERSION);
-		
-		initialSnapshotVersion = DEFAULT_SNAPSHOT_VERSION;
-		return initialSnapshotVersion;
+
+		// Before the schema is installed no snapshot can match. The answer changes once it is there, so it is only
+		// kept for a database that has run change sets already.
+		if (hasRanChangeSets(snapshotCombinations.get(snapshotVersions.get(0)).get(0), liquibaseProvider)) {
+			initialSnapshotVersion = DEFAULT_SNAPSHOT_VERSION;
+		}
+		return DEFAULT_SNAPSHOT_VERSION;
+	}
+
+	private boolean hasRanChangeSets(String filename, LiquibaseProvider liquibaseProvider) throws Exception {
+		Liquibase liquibase = liquibaseProvider.getLiquibase(filename);
+		try {
+			return !liquibase.getDatabase().getRanChangeSetList().isEmpty();
+		} finally {
+			liquibase.close();
+		}
 	}
 	
 	/**

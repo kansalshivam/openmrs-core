@@ -9,6 +9,7 @@
  */
 package org.openmrs.liquibase;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,30 @@ public class ChangeLogDetectiveDatabaseIT extends DatabaseIT {
 		assertEquals(expected, actual);
 	}
 	
+	@Test
+	public void shouldIdentifySnapshotVersionInstalledAfterAskingOnAnEmptyDatabase() throws Exception {
+		ChangeLogDetective changeLogDetective = ChangeLogDetective.getInstance();
+		ReflectionTestUtils.setField(changeLogDetective, "initialSnapshotVersion", (Object) null);
+
+		assertEquals(VERSION_1_9_X, changeLogDetective.getInitialLiquibaseSnapshotVersion("some context", this));
+
+		updateDatabase(new ChangeLogVersionFinder().getSnapshotCombinations().get(VERSION_2_1_X));
+
+		assertEquals(VERSION_2_1_X, changeLogDetective.getInitialLiquibaseSnapshotVersion("some context", this));
+	}
+
+	@Test
+	public void shouldRememberDefaultSnapshotVersionOfADatabaseThatHasRunChangeSets() throws Exception {
+		ChangeLogDetective changeLogDetective = ChangeLogDetective.getInstance();
+		ReflectionTestUtils.setField(changeLogDetective, "initialSnapshotVersion", (Object) null);
+		String schemaOnly = new ChangeLogVersionFinder().getSnapshotCombinations().get(VERSION_2_1_X).get(0);
+		updateDatabase(Collections.singletonList(schemaOnly));
+
+		assertEquals(VERSION_1_9_X, changeLogDetective.getInitialLiquibaseSnapshotVersion("some context", this));
+
+		assertEquals(VERSION_1_9_X, ReflectionTestUtils.getField(changeLogDetective, "initialSnapshotVersion"));
+	}
+
 	@Test
 	public void shouldGetUnrunLiquibaseUpdateFileNames() throws Exception {
 		ChangeLogDetective changeLogDetective = ChangeLogDetective.getInstance();
